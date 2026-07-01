@@ -3,9 +3,33 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-eventbridge-rule-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-eventbridge-rule-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that provisions a single AWS EventBridge (CloudWatch Events) rule — an event-pattern matcher or a rate/cron schedule — with consistent, tf-label-driven naming and tagging.
 
-Terraform atom: AWS EventBridge Rule - defines event matching or schedule patterns.
+## Features
+
+- Creates one `aws_cloudwatch_event_rule` for either **event-pattern** matching or a **schedule** (rate/cron) trigger.
+- Consistent naming and tagging via the [tf-label](https://github.com/PlatformStackPulse/tf-label) context (`namespace`, `stage`, `name`, …); the rule name is the generated tf-label `id`.
+- `enabled` toggle — set to `false` to create no resources at all (full context chaining supported).
+- Targets a custom `event_bus_name` (defaults to the account `default` bus).
+- Validated `rule_state` input (`ENABLED` / `DISABLED`) to activate or pause the rule.
+- Outputs the rule `arn`, `name`, and the module `enabled` flag for downstream composition (e.g. wiring targets).
+
+## Usage
+
+```hcl
+module "eventbridge_rule" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-eventbridge-rule-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "nightly-report"
+
+  # Schedule-based rule (use event_pattern instead for event matching)
+  schedule_expression = "cron(0 3 * * ? *)"
+  description         = "Triggers the nightly report job at 03:00 UTC"
+  rule_state          = "ENABLED"
+}
+```
 
 ## Module Documentation
 
@@ -70,3 +94,21 @@ Terraform atom: AWS EventBridge Rule - defines event matching or schedule patter
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled |
 | <a name="output_name"></a> [name](#output\_name) | Name of the event rule |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use a mocked AWS provider (no real AWS calls) and assert on plan-known
+values only — the tf-label `id`, input pass-throughs, resource counts, and the
+null-when-disabled outputs.
+
+```bash
+# Unit tests (mocked provider, no credentials)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# or via the Makefile
+make test-unit
+```
+
+Integration tests (`tests/integration/`) exercise real AWS resources and require
+credentials: `make test-integration`.
