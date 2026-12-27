@@ -24,7 +24,7 @@ Terraform atom that provisions a single AWS EventBridge (CloudWatch Events) rule
 
 ```hcl
 module "eventbridge_rule" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-eventbridge-rule-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-eventbridge-rule-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
